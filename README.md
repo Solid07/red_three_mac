@@ -1,209 +1,107 @@
-# Red Three (macOS)
+# Red Three for macOS
 
-> **This is a macOS (Apple Silicon) port of [Red Three](https://github.com/TypingTurtle/red_three)
-> by [TypingTurtle](https://github.com/TypingTurtle)** (which is itself a fork of
-> [Red Two](https://github.com/gminustwo/red_two) by gminustwo). All credit for the recompiler,
-> the runtime, the game's hooks and everything upstream belongs to them; this fork adds the macOS
-> build (`docs/MACOS_PORT.md`), triple monitor support and a Horizontal FOV slider. See
-> [Red Three](https://github.com/TypingTurtle/red_three) for the project itself and bug reports
-> for it.
+Run **Star Wars: Rogue Squadron III – Rebel Strike** on an Apple Silicon Mac using Metal. Play on a single display, use an ultrawide monitor, or span multiple displays with one continuous view.
 
-![Red Three on three displays: the game spans all of them in one wide view](docs/triple_screen.jpg)
-*Triple monitor mode on macOS: one wide view across three displays.*
+This fork of [TypingTurtle’s Red Three](https://github.com/TypingTurtle/red_three) adds a macOS build, **Triple screen** mode and a **Horizontal FOV** slider. The build translates the GameCube game code from your own US disc image into C++ and compiles it into a native executable. No game code or assets are included here.
 
-**Press F1 in game** (or Back/Select/Minus on a controller) to open the menu:
-**Screen → Triple screen** spans the window over all your displays as one wide view
-(Aspect ratio switches to "Match the window" automatically; set the displays side by side in
-macOS's display settings first), and **Screen → Horizontal FOV** (0–200%) widens the camera
-past the screen's span. Keyboard: WASD/arrows fly, Space is A, Left Shift is B.
+![Rebel Strike running across three side-by-side displays on macOS](docs/triple_screen.jpg)
 
-<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+*Three 1920 × 1080 displays form a single 5760 × 1080 view.*
 
-Red Three runs **Star Wars: Rogue Squadron III – Rebel Strike** (GameCube, USA) natively on PC.
-It's a static recompilation: when you build it, the game's machine code is translated from your
-own disc into C++ and compiled into a Windows or Linux program.
+[Build on macOS](#build-on-macos) · [Set up multiple displays](#set-up-multiple-displays) · [Controls](#controls) · [Troubleshooting](#troubleshooting)
 
-It isn't an emulator. This repository contains no game code or data; that all comes from your
-disc at build time.
+## Build on macOS
 
-**Downloads:** Windows (zip) and Linux / Steam Deck (AppImage) builds are on the
-[Releases](../../releases) page. They contain the game's code in recompiled form, but none of its
-data: you still need your own disc image. Start the program and choose it the first time.
-[RecompLauncher](https://recomplauncher.com) can also install it, check your disc image, and keep
-it up to date.
+You’ll need an **Apple Silicon Mac**, Xcode Command Line Tools (Clang and Git), Python 3, CMake 3.25 or newer, and Ninja. Use your own **USA GameCube disc image** (`GLRE64`). The resource extractor accepts ISO, GCM, RVZ and WIA. For RVZ and WIA, it supports Zstandard compression or no compression.
 
-It's a fork of **[Red Two](https://github.com/gminustwo/red_two)**, which does the same for
-Rogue Leader.
+If you need the Command Line Tools, run `xcode-select --install` and finish the installer. With [Homebrew](https://brew.sh), you can install the remaining tools and the Zstandard library with `brew install python cmake ninja zstd`.
 
-## Status
+### 1. Clone this fork
 
-Playable from start to finish, with small QoL improvements to the original. The game boots, plays its cinematics with
-sound, saves to a memory card, and runs missions at 60 fps, including two-player co-op.
+Choose a checkout path without spaces so the build script can apply the Aurora patches.
 
-- **Widescreen** works (16:9 tested most), with the game drawing and culling the whole wide
-  view. HUD pieces move to the screen's corners, targeting reticles stay on their targets and HUD
-  flashes stay on their HUD pieces.
-- **Hold B** for a second to skip a cutscene or movie, also ones the game itself won't let you
-  skip yet, including the opening.
-- **Two-player split screen** (co-op and versus) in widescreen.
-- **Cheats tab**: every Rebel Strike passcode as an on/off switch, kept in the game's save as if
-  entered in Options > Passcodes; they can be set in the launcher before the game starts.
-- **High resolution** up to 4K, with anti-aliasing and anisotropic filtering.
-- **Steam Deck**: "Hide glows behind objects" off and "Full CPU speed" on by default for speed.
-- **First start** prepares the game's shaders behind a progress screen (about 45 s on a fast PC), so there's no pop-in on a fresh install.
+```bash
+git clone --recurse-submodules https://github.com/Solid07/red_three_mac.git
+cd red_three_mac
+```
 
-Known problems (details in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)):
+### 2. Extract the resource code and build
 
-- A few spots may still show gaps or flicker at the screen's edges on wide screens (the opening
-  behind Vader, a wall in Extraction from Ralltiir's opening, Dagobah's left edge).
-- On very wide screens, patches of distant ground can be missing (Yavin's lake at 21:9, the edge of
-  the versus Death Star map), and flying low over Yavin's river can cut a band out of the far
-  hillside.
-- Deception at Destrillion: engine glows can float beside the landing ships, and the sky can show
-  rings of the scene.
-- Versus: a stormtrooper's targeting-computer highlight can lie on the ground beside him (Walker
-  Rampage); Vader's TIE can glow for a second at the start of a dogfight if player 2 opens the
-  targeting computer at once; an orange panel can show on the AT-ST cockpit's left wall.
-- In two-player split screen, the Naboo starfighter's cockpit view looks too wide.
-- The red damage arc on foot sometimes points the wrong way.
-- The AT-ST's shots don't always land in the center of its aiming reticle.
-- Frame rates above 60 are turned off for now.
-- Yavin base: Luke can turn black right at a room's door edge.
-- The Y-wing bomb sight's picture stutters (the game's own bomb camera; being checked against the GameCube).
-- When a cinematic switches to or from letterbox, the picture can jump for a moment.
+Replace the example path with your disc image. Keep the quotes if the filename contains spaces. Extracting the extra code lets the compiler handle cinematics that would otherwise run slowly and cause audio dropouts.
 
-## What you need
+```bash
+DISC="$HOME/Games/Rebel Strike.rvz"
+RESCODE="$PWD/build/rescode"
 
-- Your own copy of Rebel Strike, USA version, as `.iso`, `.gcm`, `.ciso`, `.rvz` or `.wia`.
-  This repository contains no game code or data.
-- Python 3.
-- **Windows:** Visual Studio 2022 Build Tools with the C++ workload and its Clang tools, CMake
-  3.25 or newer, Ninja.
-- **Linux:** clang, lld, CMake 3.25 or newer, Ninja, and SDL3's build dependencies.
+python3 tools/extract_resource_code.py "$DISC" "$RESCODE" &&
+bash tools/build_macos.sh --disc "$DISC" -DR2_EXTRA_CODE="$RESCODE"
+```
 
-## Building
+The script selects Rebel Strike (`GLRE64`) automatically. The first build compiles the entire game and can take a while. For incremental builds, run `cmake --build build/macos`. Keep generated code and extracted files private.
 
-1. Get the code:
+### 3. Launch the game
 
-   ```
-   git clone --recursive https://github.com/TypingTurtle/red_three
-   cd red_three
-   ```
+```bash
+./build/macos/red_three
+```
 
-2. Extract the code Rebel Strike keeps inside its data files (the cinematics run it). Without
-   this step those parts run slowly and the sound breaks up:
+Keep the disc image available for game data. Select it if the launcher prompts you, then allow time for shader preparation on the first launch.
 
-   ```
-   python tools/extract_resource_code.py "<path to your disc image>" ../rescode
-   ```
+**Save your progress in the game before quitting.** Memory-card saves persist across launches. On macOS, a save state made with F5 can only be restored during the same session.
 
-3. Build. Use the full path to the `rescode` folder from step 2.
+## Set up multiple displays
 
-   Windows (PowerShell):
+1. In **System Settings → Displays**, extend the desktop and arrange the displays side by side.
+2. In the game, press **F1** or the controller’s **Back / Select / Minus** button. Go to **Display → Screen** and enable **Triple screen**.
+3. Check that **Aspect ratio** reads **Match the window**. The borderless window spans every display, so include only the displays you want in the extended desktop. This mode needs at least two displays and disables fullscreen.
+4. Enable **Draw the whole wide view** and start with **Horizontal FOV** at **100%**. This matches the camera to the display span. Lower it toward **0%** for the original GameCube view, or increase it up to **200%** for more peripheral vision.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Disc "<path to your disc image>" -BuildDir build\rs -CMakeArgs "-DR2_GAME=GLRE64 -DR2_EXTRA_CODE=<full path to rescode>"
-   ```
+On a single ultrawide monitor, leave **Triple screen** off and choose the matching aspect ratio, such as **21:9**.
 
-   If you also have a newer Visual Studio installed, add
-   `-VsPath "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools"`.
+## Controls
 
-   Linux:
+| Action | Keyboard |
+| --- | --- |
+| Fly or move | WASD or arrow keys |
+| A / B | Space / Left Shift |
+| X / Y / Z | E / Q / R |
+| L / R triggers | 1 / 2 |
+| D-pad / C-stick | T F G H / I J K L |
+| Start / Settings | Enter / F1 |
+| Toggle fullscreen | F11 |
+| Save / Load state | F5 / F8 |
+| Change state slot | F6 / F7 |
 
-   ```bash
-   tools/build_linux.sh --disc "<path to your disc image>" --build-dir build/rs -DR2_GAME=GLRE64 -DR2_EXTRA_CODE=<full path to rescode>
-   ```
+Hold **B** (Left Shift) for about a second to skip a cinematic. Remap buttons under **Controls**. For split-screen co-op or versus, connect a second controller or choose **Controls → Multiplayer → Player 2 → Keyboard**.
 
-   The first build takes 30 minutes or more. Later builds only rebuild what changed.
+## Troubleshooting
 
-4. Run `build\rs\red_three.exe` (Windows) or `build/rs/red_three` (Linux). The launcher asks for
-   your disc image the first time.
+Settings, memory-card saves and logs live in `~/Library/Application Support/Red Three/`.
 
-The C++ a build generates from your disc goes into `build/`. Don't commit or share it.
+- **`libzstd not found` during extraction** — If you installed Zstandard with Homebrew, run `export RT_ZSTD_DLL="$(brew --prefix zstd)/lib/libzstd.dylib"` in the same terminal and repeat step 2.
+- **Missing scenery or flicker at the edges** — Try a narrower aspect ratio or lower the field of view. Some missions have [known widescreen issues](docs/KNOWN_ISSUES.md).
+- **`Out of ARAM memory`** — Try a narrower aspect ratio. Turning off **Draw the whole wide view** can also help, but may hide objects at the sides and disables the FOV adjustment.
 
-Without `-DR2_GAME=GLRE64` you get Red Two for Rogue Leader instead.
+The [macOS port notes](docs/MACOS_PORT.md) document a launch into gameplay on an M4 Pro running macOS 26 with Metal, audio and a USB PS4 controller. The Mac build has no built-in updater and is distributed here as source.
 
-### Steam Deck
+For [macOS or multi-display issues](https://github.com/Solid07/red_three_mac/issues), include your Mac model, macOS version, display layout, mission and steps to reproduce. Attach the relevant log from `~/Library/Application Support/Red Three/logs/` and a screenshot for graphics problems. For issues shared with upstream, use the [Red Three issue tracker](https://github.com/TypingTurtle/red_three/issues).
 
-The Deck runs the Linux build, packed into a single AppImage file. Build it on a Linux PC, or on
-Windows inside WSL2 with Ubuntu 24.04 (the Deck needs SteamOS 3.6 or newer):
+## Credits and license
 
-1. Build and pack it in one step (it installs the packages it needs, so it asks for your
-   password once):
+[TypingTurtle](https://github.com/TypingTurtle) adapted [Red Two](https://github.com/gminustwo/red_two) for Rebel Strike in [Red Three](https://github.com/TypingTurtle/red_three). See the upstream project for Windows, Linux and Steam Deck builds. Thanks to [gminustwo](https://github.com/gminustwo) and the Red Two contributors for the recompiler, runtime, graphics, audio, input, menus and launcher. The [original Red Two README](docs/RED_TWO_README.md) is preserved here.
 
-   ```bash
-   tools/steamdeck_build.sh "<path to your disc image>"
-   ```
+The [MIT License](LICENSE) covers the project’s own code. It does not cover game code generated from your disc or the game’s assets.
 
-   This makes `RedThree-x86_64.AppImage` next to your disc image. The steps it runs are in the
-   script if you'd rather do them by hand.
-2. Copy the AppImage and your disc image into the same folder on the Deck (or the disc image into
-   `~/Emulation/roms/gc`), make the AppImage executable, and add it to Steam as a non-Steam game.
-
-Settings, saves and logs are in `~/.local/share/Red Three/` on the Deck. A ready-made AppImage is
-on the [Releases](../../releases) page if you'd rather not build it.
-
-## Playing
-
-Settings are in the launcher and in the in-game menu (F1).
-
-- **Controllers:** Xbox and PlayStation controllers and most others work. On an Xbox controller
-  the face buttons match by letter (Xbox B is GameCube B). Buttons can be remapped on the
-  Controls page.
-- **Keyboard:** WASD or the arrow keys fly, Space is A, Left Shift is B, E is X, Q is Y, R is Z,
-  1 and 2 are the L and R triggers, Enter is Start, T/F/G/H are the D-pad and I/J/K/L the C-stick.
-- **Co-op and versus:** plug in a second controller and it plays player 2. To use the keyboard
-  for player 2 instead, set Controls → Multiplayer → Player 2 to "Keyboard"; one controller and
-  a keyboard is then enough for two players.
-- **Graphics:** internal resolution, anti-aliasing and anisotropic filtering are on the Display
-  page. HD texture packs in Dolphin's format load from the Mods page.
-- **Stick response:** Controls → Stick response. "GameCube" is the game's own curve, as on a
-  GameCube or in Dolphin; "Smooth" and "Linear" are gentler near the center.
-- **Sound:** set to stereo with the game's surround mixed in by default. The game's own Sound
-  Settings (Mono / Stereo / Pro Logic II) still apply on top.
-- **Keys:** F1 menu, F11 or Alt+Enter fullscreen, F5 save state, F8 load state, F6/F7 change
-  save slot, F10 saves the next two frames' graphics commands and pictures to the logs folder
-  (for bug reports). On a controller, hold Back and click the right stick for the same capture.
-
-## Reporting a problem
-
-Open an issue with:
-
-- what happened, and where in the game
-- a screenshot if it's a graphics problem
-- the session log from that run: `user\logs` next to `red_three.exe` on Windows,
-  `~/.local/share/Red Three/logs` on Linux
-
-## Legal
-
-Red Three is released under the [MIT License](LICENSE). It covers this
-repository's own code only, not the game's code that a build (and the downloads) contain in
-recompiled form.
-
-This repository contains no code or assets from the game. Star Wars, Rogue Leader and Rebel
-Strike are trademarks of Lucasfilm Ltd.; GameCube is a trademark of Nintendo. This project isn't
-affiliated with or endorsed by them.
-
-## Credit
-
-A lot of this was built on Red Two's work, by [gminustwo](https://github.com/gminustwo) and
-contributors: the recompiler, the runtime, graphics, audio, input, menus and launcher. Red Three
-adds what Rebel Strike needs on top of that. Every commit before `354ae8b` is Red Two's history.
-Fixes taken from other projects after the fork are marked with an asterisk (\*) in the release
-notes and listed under [Borrowed fixes](#borrowed-fixes).
-
-Red Two's [MIT license](LICENSE) applies unchanged. Its original README is in
-[docs/RED_TWO_README.md](docs/RED_TWO_README.md). Red Three isn't affiliated with Red Two's
-authors, so please report Red Three problems here, not to them.
+Star Wars, Rogue Leader and Rebel Strike are trademarks of Lucasfilm Ltd. GameCube is a trademark of Nintendo. This project is independent of Lucasfilm and Nintendo and has no endorsement from either company.
 
 ## Borrowed fixes
 
-Taken from other projects after Red Three forked, with thanks:
+Red Three also incorporates the following fixes from Red Two.
 
-- \* **[Red Two](https://github.com/gminustwo/red_two)** (gminustwo, rengar-91948):
+- **[Red Two](https://github.com/gminustwo/red_two)** (gminustwo, rengar-91948):
   - ARAM is 16 MiB, as on a GameCube; the SDK's size check no longer misreads it (Red Two issue
-    #57, commit `e80431a`; the same rule as Dolphin's).
-  - Renderer: texture matrices loaded at any row (`1dc6989`), unknown blend logic ops drawn as a
+    #57, commit `e80431a`, the same rule as Dolphin's).
+  - The renderer handles texture matrices loaded at any row (`1dc6989`), unknown blend logic ops drawn as a
     copy instead of stopping (`db4d14f`), and ripple offsets in stages that sample no texture
     (water reflections, Red Two issue #60, `d88b057`).
   - CISO disc images (`09a328c`, rengar).

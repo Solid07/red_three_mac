@@ -3234,7 +3234,14 @@ static void applyTripleScreen() {
 }
 
 void applyDisplaySettings() {
-    const settings::Settings& s = settings::get();
+    settings::Settings& s = settings::get();
+    // triple screen draws the window's whole span: "Match the window" is the aspect for it
+    // (whichever aspect was picked before, the span follows the displays)
+    if (s.tripleScreen) {
+        int n = 0;
+        SDL_GetDisplays(&n);
+        if (n >= 2) s.aspect = settings::Aspect::Window;
+    }
     applyRenderScale();
     applyDisplayAspect();
     AuroraSetUberShaders(uberShaderMode());

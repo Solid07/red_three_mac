@@ -14,11 +14,14 @@ enum class Aspect : int { R4_3 = 0, R16_9, R16_10, R21_9, Window, Count };
 // gyro aiming (gyro.cpp): when the controller's gyro steers. Held / Paused / Toggle use gyroButton.
 enum class GyroMode : int { Off = 0, Always, Held, Toggle, Paused, Count };
 
-// The widest aspect rendered (21:9); a wider window gets bars at the sides. Wider views make the
-// game's cameras cull for more of the world and it keeps more in its virtual memory, which ARAM
-// backs (1536 4 KiB slots): the Battle of Hoth intro at 32:9 needed 387+ slots more in its first
-// second and stopped with "FATAL VM ERROR: Out of ARAM memory"; at 21:9 its gameplay uses ~1014.
-inline constexpr float kMaxAspect = 64.f / 27.f;
+// The widest aspect rendered (16:3: three 16:9 displays side by side, the triple screen mode's
+// span; a GameCube's own three 4:3 screens are 3:1). A wider window gets bars at the sides.
+// Wider views make the game's cameras cull for more of the world and it keeps more in its
+// virtual memory, which ARAM backs (1536 4 KiB slots): the Battle of Hoth intro at 32:9 needed
+// 387+ slots more in its first second and stopped with "FATAL VM ERROR: Out of ARAM memory";
+// at 21:9 its gameplay uses ~1014. The triple screen's 16:3 is past both: a mission or an intro
+// may hit that limit (turning "Draw the whole wide view" off eases it).
+inline constexpr float kMaxAspect = 16.f / 3.f;
 
 // The game's button prompts (gfx/button_icons.cpp): Auto shows PlayStation symbols while port 1's
 // controller is a PlayStation one and Xbox buttons otherwise; Xbox / PlayStation always those;
@@ -57,6 +60,7 @@ struct Settings {
     Aspect aspect = Aspect::R4_3;
     bool hudEdges = true;  // widescreen: the flight HUD at the screen edges
     bool wideCulling = true;  // widescreen (Rebel Strike): the game's own camera widened, so it culls for the wide view
+    bool tripleScreen = false;  // macOS/multi-monitor: the window spans every display (extended desktop), borderless
     bool tileMenus = true;  // widescreen: menu backgrounds continue into the sides
     // Engine glows and lights hidden behind ships and walls: the game reads the screen's depth back
     // (EFB peeks). On by default (decision); turning it off is the performance suggestion for the Steam Deck

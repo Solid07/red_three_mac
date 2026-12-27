@@ -44,6 +44,19 @@ while (recompiling main.dol into ~96 large C++ files, then compiling them).
 
 Settings, saves and logs: `~/Library/Application Support/Red Three/`.
 
+## Triple screen (macOS multi-monitor)
+
+Settings → Screen → "Triple screen" (or `triple_screen=1` in settings.ini) spans the window,
+borderless, over every display (set them side by side in the system's display settings), and
+"Aspect ratio → Match the window" (`aspect=5`) then renders the whole span (16:3 on three 16:9
+displays). The camera culls for the wide view like the other widescreen aspects; ultrawide is
+the Aspect ratio choices themselves (16:9, 16:10, 21:9). The span goes past the aspects Red Two
+was tested at (32:9 ran out of ARAM in one Rogue Leader intro): if a mission or intro stops with
+"Out of ARAM memory", turn "Draw the whole wide view" off or use a narrower aspect.
+
+Verified on three 1920x1080 displays: the window spans 5760x1080 and the game draws edge to
+edge (select mission, cinematics with their own letterbox).
+
 ## Verified
 
 - Boots to the launcher and into the game on Apple M4 Pro / macOS 26, Metal backend,

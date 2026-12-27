@@ -1218,8 +1218,15 @@ void pageDisplay(settings::Settings& s) {
         }
     }
     if (enumRow("Aspect ratio", s.aspect, settings::aspectName,
-                "Widescreen widens the 3D view and fills the screen in cutscenes. At most 21:9: a wider window "
+                "Widescreen widens the 3D view and fills the screen in cutscenes: 16:9 and 21:9 are "
+                "ultrawide, 3:1 is a GameCube's three 4:3 screens, and \"Match the window\" follows the window "
+                "(with Triple screen below, its whole 16:3 span on three displays). A wider window than that "
                 "gets bars at the sides."))
+        s_changed = s_display = true;
+    if (toggleRow("Triple screen", s.tripleScreen,
+                  "Spans the window over every display (set them side by side in the system's display "
+                  "settings), borderless: three screens of one wide view (with Aspect ratio \"Match the "
+                  "window\"). Needs at least two displays; fullscreen is off while it is on."))
         s_changed = s_display = true;
     if (toggleRow("HUD at screen edges", s.hudEdges, "Widescreen: the flight HUD sits at the edges of the screen."))
         s_changed = true;
@@ -3165,6 +3172,40 @@ void applyRenderScale() {
     logf("gfx", "render scale %g (%s)", scale, settings::resolutionName(s.resolution));
 }
 
+// Triple screen: the window spans every display (extended desktop), borderless. The displays'
+// bounds are in points, as SDL_SetWindowPosition/Size takes them (each display's scale applies
+// to its own pixels). Off: the window is decorated and left where it is.
+static void applyTripleScreen() {
+    SDL_Window* w = aurora_get_window();
+    if (!w) return;
+    int n = 0;
+    SDL_DisplayID* ids = SDL_GetDisplays(&n);  // (a list to free; the bounds take a display's ID, not an index)
+    if (!ids) return;
+    const bool on = settings::get().tripleScreen && n >= 2;
+    if (on) {
+        if (SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN) SDL_SetWindowFullscreen(w, false);
+        SDL_Rect b{}, d{};
+        SDL_GetDisplayBounds(ids[0], &b);
+        for (int i = 1; i < n; i++) {
+            SDL_GetDisplayBounds(ids[i], &d);
+            if (d.x < b.x) { b.w += b.x - d.x; b.x = d.x; }
+            if (d.y < b.y) { b.h += b.y - d.y; b.y = d.y; }
+            b.w = std::max(b.w, d.x + d.w - b.x);
+            b.h = std::max(b.h, d.y + d.h - b.y);
+        }
+        SDL_free(ids);
+        SDL_SetWindowBordered(w, false);
+        SDL_SetWindowPosition(w, b.x, b.y);
+        SDL_SetWindowSize(w, b.w, b.h);
+    } else if (!(SDL_GetWindowFlags(w) & SDL_WINDOW_BORDERLESS)) {
+        SDL_free(ids);
+        return;  // (never was spanned: leave it)
+    } else {
+        SDL_free(ids);
+        SDL_SetWindowBordered(w, true);
+    }
+}
+
 void applyDisplaySettings() {
     const settings::Settings& s = settings::get();
     applyRenderScale();
@@ -3175,9 +3216,13 @@ void applyDisplaySettings() {
     // R2_NO_LETTERBOX_FILL=1 keeps the bars in widescreen too (testing the cuts into cinematics)
     static const bool noFill = envFlag("R2_NO_LETTERBOX_FILL");
     AuroraSetLetterboxFill(!noFill && s.aspect != settings::Aspect::R4_3);
+    applyTripleScreen();
     if (SDL_Window* w = aurora_get_window()) {
         const bool full = (SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN) != 0;
-        if (full != s.fullscreen) SDL_SetWindowFullscreen(w, s.fullscreen);
+        int n = 0;
+        SDL_GetDisplays(&n);
+        const bool triple = s.tripleScreen && n >= 2;
+        if (!triple && full != s.fullscreen) SDL_SetWindowFullscreen(w, s.fullscreen);
     }
     viSetRate(s.fps);
 }

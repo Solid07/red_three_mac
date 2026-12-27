@@ -74,6 +74,7 @@ void set(const std::string& key, const std::string& value) {
     else if (key == "glow_occlusion") s.glowOcclusion = parseBool(value);
     else if (key == "deck_defaults") s.deckDefaults = atoi(value.c_str());
     else if (key == "wide_culling") s.wideCulling = parseBool(value);
+    else if (key == "triple_screen") s.tripleScreen = parseBool(value);
     else if (key == "tile_menus") s.tileMenus = parseBool(value);
     else if (key == "game_dither") s.gameDither = parseBool(value);
     else if (key == "volume") s.volume = n < 0 ? 0 : n > 100 ? 100 : n;
@@ -271,6 +272,8 @@ void save() {
     fprintf(f, "full_cpu_speed=%d\n", s.fullCpuSpeed);
     fprintf(f, "hud_edges=%d\n", s.hudEdges);
     fprintf(f, "wide_culling=%d\n", s.wideCulling);
+    fprintf(f, "# the window spans every display (extended desktop), borderless: triple screen\n");
+    fprintf(f, "triple_screen=%d\n", s.tripleScreen);
     fprintf(f, "# engine glows hide behind ships and walls (reads the screen's depth back: slow on the Steam Deck and some AMD cards)\n");
     fprintf(f, "glow_occlusion=%d\n", s.glowOcclusion);
     fprintf(f, "# Steam Deck defaults applied (1: glow_occlusion turned off once; turning it on again stays on)\n");

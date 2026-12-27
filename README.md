@@ -11,6 +11,12 @@
 ![Red Three on three displays: the game spans all of them in one wide view](docs/triple_screen.jpg)
 *Triple monitor mode on macOS: one wide view across three displays.*
 
+**Press F1 in game** (or Back/Select/Minus on a controller) to open the menu:
+**Screen → Triple screen** spans the window over all your displays as one wide view
+(Aspect ratio switches to "Match the window" automatically; set the displays side by side in
+macOS's display settings first), and **Screen → Horizontal FOV** (0–200%) widens the camera
+past the screen's span. Keyboard: WASD/arrows fly, Space is A, Left Shift is B.
+
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 Red Three runs **Star Wars: Rogue Squadron III – Rebel Strike** (GameCube, USA) natively on PC.

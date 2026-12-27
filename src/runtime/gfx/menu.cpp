@@ -1235,6 +1235,13 @@ void pageDisplay(settings::Settings& s) {
                   "Widescreen: the game draws everything in the wider view (off: objects at the sides of the screen "
                   "can be missing, as the game only draws what a 4:3 screen would show)."))
         s_changed = true;
+    if (percentRow("Horizontal FOV", s.fovPercent,
+                   "Widescreen and triple screen: how much wider the camera sees than the picture. 0% is the "
+                   "GameCube's own view, 100% the whole span of the screen, more a view wider than the screen "
+                   "(peripheral vision; the sides then show what the game would not have drawn). Needs \"Draw the "
+                   "whole wide view\".",
+                   0, 200, 10))
+        s_changed = true;
 #endif
     if (toggleRow("Hide glows behind objects", s.glowOcclusion,
                   "Engine glows and lights hide behind ships and walls. Turn off for speed on the Steam Deck and "

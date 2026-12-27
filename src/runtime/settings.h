@@ -60,6 +60,7 @@ struct Settings {
     Aspect aspect = Aspect::R4_3;
     bool hudEdges = true;  // widescreen: the flight HUD at the screen edges
     bool wideCulling = true;  // widescreen (Rebel Strike): the game's own camera widened, so it culls for the wide view
+    int fovPercent = 100;  // widescreen (Rebel Strike): how much the camera widens past the picture, in percent (0 the game's own view, 100 the display's span, more: wider than the screen)
     bool tripleScreen = false;  // macOS/multi-monitor: the window spans every display (extended desktop), borderless
     bool tileMenus = true;  // widescreen: menu backgrounds continue into the sides
     // Engine glows and lights hidden behind ships and walls: the game reads the screen's depth back

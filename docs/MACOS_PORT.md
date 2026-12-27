@@ -49,7 +49,9 @@ Settings, saves and logs: `~/Library/Application Support/Red Three/`.
 Settings → Screen → "Triple screen" (or `triple_screen=1` in settings.ini) spans the window,
 borderless, over every display (set them side by side in the system's display settings), and
 "Aspect ratio → Match the window" (`aspect=5`) then renders the whole span (16:3 on three 16:9
-displays). The camera culls for the wide view like the other widescreen aspects; ultrawide is
+displays). The toggle takes effect live from the F1 menu. "Horizontal FOV" (`fov=0..200`,
+Display page) scales how much wider the camera sees than the picture: 0% the GameCube's own
+view, 100% the display's span, more a view wider than the screen. Ultrawide is
 the Aspect ratio choices themselves (16:9, 16:10, 21:9). The span goes past the aspects Red Two
 was tested at (32:9 ran out of ARAM in one Rogue Leader intro): if a mission or intro stops with
 "Out of ARAM memory", turn "Draw the whole wide view" off or use a narrower aspect.

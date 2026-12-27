@@ -684,7 +684,11 @@ void hle_ViewportAspect(Ctx& c) {
         picture = 4.0 / 3.0 * 480.0 / double(lines);
     }
     if (display < picture * 1.005) return;  // (the display is no wider than the picture)
-    const double wide = rsingle(aspect * display / picture);
+    // the Horizontal FOV setting scales how much the display adds on top of the picture:
+    // 100% is the display's span (the widening as it is), 0% the game's own view, more a view
+    // wider than the screen (fov_percent, Display page)
+    const double widen = 1.0 + (display / picture - 1.0) * settings::get().fovPercent / 100.0;
+    const double wide = rsingle(aspect * widen);
     c.f[1] = c.ps1[1] = wide;
     // the projection's aspect: the camera update multiplies by the camera's factor (+0x8C)
     double projection = wide;

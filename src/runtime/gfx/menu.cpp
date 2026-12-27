@@ -558,7 +558,10 @@ bool rebindingNow() {
 // A page is a list of rows: a label on the left, its value from s_valueX. One row is selected
 // (the controller's and keyboard's cursor; hovering with a moving mouse selects too) and gets
 // this frame's left/right, accept and clear presses.
-float s_ui = 1.f;      // size of the UI: the display's height / 1080
+float s_ui = 1.f;      // size of the UI: the display's height / 1080, times kUiScale
+// kUiScale: the menu's text was sized for a 1080-tall window at 1:1 and read small on a big
+// display (and across a triple screen's span, whose height is still 1080): 1.35x everywhere.
+constexpr float kUiScale = 1.35f;
 float s_valueX = 0.f;  // where values start in a row
 struct RowInput {
     int dx = 0;       // left -1 / right +1 (repeating while held)
@@ -2633,7 +2636,7 @@ bool drawMenu(settings::Settings& s, float t) {
 
     const ImGuiIO& io = ImGui::GetIO();
     const ImVec2 disp = io.DisplaySize;
-    s_ui = std::clamp(disp.y / 1080.f, 0.6f, 3.f);
+    s_ui = std::clamp(disp.y / 1080.f, 0.6f, 3.f) * kUiScale;
     ImDrawList* bg = ImGui::GetBackgroundDrawList();
 
     // the game behind: dimmed, stars over it (the launcher: nothing behind yet)
@@ -3181,7 +3184,8 @@ void applyRenderScale() {
 
 // Triple screen: the window spans every display (extended desktop), borderless. The displays'
 // bounds are in points, as SDL_SetWindowPosition/Size takes them (each display's scale applies
-// to its own pixels). Off: the window is decorated and left where it is.
+// to its own pixels). Off: the window goes back to where it was and how big it was before the
+// span (its shape then, and "Match the window" with it, is the 4:3-ish window it had).
 static void applyTripleScreen() {
     SDL_Window* w = aurora_get_window();
     if (!w) return;
@@ -3189,6 +3193,14 @@ static void applyTripleScreen() {
     SDL_DisplayID* ids = SDL_GetDisplays(&n);  // (a list to free; the bounds take a display's ID, not an index)
     if (!ids) return;
     const bool on = settings::get().tripleScreen && n >= 2;
+    // the geometry to go back to: the window's own before the first span (while it is decorated)
+    static bool s_saved = false;
+    static int sx = 0, sy = 0, sw = 0, sh = 0;
+    if (on && !s_saved && !(SDL_GetWindowFlags(w) & (SDL_WINDOW_BORDERLESS | SDL_WINDOW_FULLSCREEN))) {
+        SDL_GetWindowPosition(w, &sx, &sy);
+        SDL_GetWindowSize(w, &sw, &sh);
+        s_saved = sw > 0 && sh > 0;
+    }
     if (on) {
         if (SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN) SDL_SetWindowFullscreen(w, false);
         SDL_Rect b{}, d{};
@@ -3210,6 +3222,14 @@ static void applyTripleScreen() {
     } else {
         SDL_free(ids);
         SDL_SetWindowBordered(w, true);
+        if (s_saved) {
+            SDL_SetWindowPosition(w, sx, sy);
+            SDL_SetWindowSize(w, sw, sh);
+        } else {
+            // (nothing to go back to: a 4:3 window, centered)
+            SDL_SetWindowSize(w, 1280, 960);
+            SDL_SetWindowPosition(w, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        }
     }
 }
 

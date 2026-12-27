@@ -2,7 +2,7 @@
 
 Run **Star Wars: Rogue Squadron III – Rebel Strike** on an Apple Silicon Mac using Metal. Play on a single display, use an ultrawide monitor, or span multiple displays with one continuous view.
 
-This fork of [TypingTurtle’s Red Three](https://github.com/TypingTurtle/red_three) adds a macOS build, **Triple screen** mode and a **Horizontal FOV** slider - Press F1 to access. The build translates the GameCube game code from your own US disc image into C++ and compiles it into a native executable. No game code or assets are included here.
+This fork of [TypingTurtle’s Red Three](https://github.com/TypingTurtle/red_three) adds a macOS build, **Triple screen** mode and a **Horizontal FOV** slider - **Press F1 to access.** The build translates the GameCube game code from your own US disc image into C++ and compiles it into a native executable. No game code or assets are included here.
 
 ![Rebel Strike running across three side-by-side displays on macOS](docs/triple_screen.jpg)
 

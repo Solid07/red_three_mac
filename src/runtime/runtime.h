@@ -1,5 +1,14 @@
 // Runtime internals shared by the host side (not used by generated code).
 #pragma once
+#if defined(__APPLE__)
+// macOS has no gettid(): pthread's thread ID instead (memory.cpp, main.cpp's crash stacks).
+#include <pthread.h>
+static inline long gettid() {
+    uint64_t t = 0;
+    pthread_threadid_np(nullptr, &t);
+    return (long)t;
+}
+#endif
 #include <cstdarg>
 #include <cstdio>
 #include <string>

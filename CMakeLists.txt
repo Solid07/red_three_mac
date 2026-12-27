@@ -155,8 +155,9 @@ if(MSVC)
     # clang-cl: generated code is huge and full of labels
     target_compile_options(r2game PRIVATE /O2 -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable
         -fno-strict-aliasing /GS-)
-elseif(ANDROID)
-    # Android (AArch64, position-independent): no stack protector either (as below)
+elseif(ANDROID OR APPLE)
+    # Android (AArch64, position-independent): no stack protector either (as below). macOS
+    # (Apple Silicon): always position-independent; no CET, no PIE options (the linker's).
     target_compile_options(r2game PRIVATE -O2 -Wno-unused-label -Wno-unused-variable -Wno-unused-but-set-variable
         -fno-strict-aliasing -fno-stack-protector)
 else()
@@ -297,6 +298,14 @@ elseif(ANDROID)
     target_compile_options(red_two PRIVATE -fno-strict-aliasing -fno-stack-protector)
     target_link_options(red_two PRIVATE -Wl,-z,max-page-size=16384 -Wl,--no-undefined)
     target_link_libraries(red_two PRIVATE android log dl)
+elseif(APPLE)
+    # macOS (Apple Silicon): always position-independent (save states hold return addresses into
+    # the exe, whose base is random each run: a state loads only into the session that saved it,
+    # as on Android); names for crash stacks (-rdynamic); the C++ runtime is the system's.
+    target_compile_options(red_two PRIVATE -fno-strict-aliasing -fno-stack-protector)
+    target_link_options(red_two PRIVATE -rdynamic)
+    set_target_properties(red_two PROPERTIES BUILD_RPATH_USE_ORIGIN ON)
+    target_link_libraries(red_two PRIVATE dl pthread)
 else()
     # Not a position-independent executable (save states hold return addresses into it, as
     # /DYNAMICBASE:NO on Windows); names in the dynamic symbol table for crash call stacks; the

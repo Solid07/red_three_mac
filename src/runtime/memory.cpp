@@ -8,15 +8,24 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#if !defined(__APPLE__)
 #include <link.h>
+#endif
+#include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
 #include <sys/mman.h>
-#include <ucontext.h>
+#ifndef __APPLE__
+#include <ucontext.h>  // (macOS's needs _XOPEN_SOURCE and has no pc: the Apple path below has none)
+#endif
 #include <unistd.h>
 #ifdef __ANDROID__
 #include <android/sharedmem.h>
 #include <link.h>
+#endif
+#ifdef __APPLE__
+#include <dlfcn.h>
+#include <errno.h>
 #endif
 #endif
 
@@ -178,7 +187,7 @@ static LONG CALLBACK onAccessViolation(EXCEPTION_POINTERS* ep) {
 }
 #else
 // SIGSEGV: guest memory as above; anything else goes to main.cpp's crash report
-#if defined(__aarch64__)
+#if defined(__aarch64__) && !defined(__APPLE__)
 // AArch64: the kernel puts the fault's syndrome (ESR) in a record of the signal frame's
 // reserved area; WnR (bit 6) says a data abort was a write.
 static bool faultWasWrite(const ucontext_t* uc) {
@@ -200,6 +209,13 @@ static bool faultWasWrite(const ucontext_t* uc) {
 }
 #endif
 static void onSegv(int sig, siginfo_t* si, void* ucv) {
+#if defined(__APPLE__)
+    // macOS: the signal frame carries no ESR record (a Linux/Android one), so a fault's
+    // direction is unknown (the log says "read"; the commit past MEM1 does not depend on it),
+    // and ucontext.h would need _XOPEN_SOURCE for no more than a log line's pc.
+    const bool write = false;
+    const void* at = nullptr;
+#else
     const auto* uc = static_cast<const ucontext_t*>(ucv);
 #if defined(__aarch64__)
     const bool write = faultWasWrite(uc);
@@ -207,6 +223,7 @@ static void onSegv(int sig, siginfo_t* si, void* ucv) {
 #else
     const bool write = (uc->uc_mcontext.gregs[REG_ERR] & 2) != 0;  // page fault error code: W
     const void* at = reinterpret_cast<const void*>(uc->uc_mcontext.gregs[REG_RIP]);
+#endif
 #endif
     if (onGuestFault(u64(si->si_addr), write, at)) return;
     hostCrash(sig, si, ucv);
@@ -261,14 +278,21 @@ bool memInit() {
 // Linux: a 4 GiB reservation (no access), MEM1 (and the heap extension after it) from a memfd
 // mapped into it twice, the locked cache and the port arena made accessible; pages past MEM1
 // become accessible when touched.
+// macOS: the same, except MAP_FIXED_NOREPLACE (Linux only) and memfd (shm_open instead); the
+// fixed addresses are empty there (nothing of the process's is mapped that high).
 static u8* reserve(u64 fixed, u64 size) {
-    void* p = mmap(reinterpret_cast<void*>(fixed), size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE,
-                   -1, 0);
+    void* p;
+#ifdef __APPLE__
+    p = mmap(reinterpret_cast<void*>(fixed), size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0);
+    return p == MAP_FAILED ? nullptr : static_cast<u8*>(p);
+#else
+    p = mmap(reinterpret_cast<void*>(fixed), size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
     if (p == MAP_FAILED || u64(p) != fixed) {
         if (p != MAP_FAILED) munmap(p, size);
         p = mmap(nullptr, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     }
     return p == MAP_FAILED ? nullptr : static_cast<u8*>(p);
+#endif
 }
 
 bool memInit() {
@@ -276,6 +300,12 @@ bool memInit() {
     // (bionic has memfd_create from API 30; shared memory of the platform's own from 26)
     s_mem1 = ASharedMemory_create("red_two_mem1", kMem1Mapped);
     if (s_mem1 < 0) return false;
+#elif defined(__APPLE__)
+    // (no memfd on macOS: a POSIX shared memory object, unlinked at once so it goes with the
+    // last mapping)
+    s_mem1 = shm_open("/red_two_mem1", O_RDWR | O_CREAT, 0600);
+    if (s_mem1 < 0 || ftruncate(s_mem1, kMem1Mapped) != 0) return false;
+    shm_unlink("/red_two_mem1");
 #else
     s_mem1 = memfd_create("red_two_mem1", 0);
     if (s_mem1 < 0 || ftruncate(s_mem1, kMem1Mapped) != 0) return false;
@@ -348,6 +378,18 @@ HostLayout hostLayout() {
             nullptr);
     }
     return {base, hash, u64(g_base), u64(s_stacks)};
+}
+#elif defined(__APPLE__)
+// macOS: always position-independent (the loader puts the exe at a random address each run, so
+// a state loads only into the session that made it, as on Android). The exe's base: from any
+// of its symbols.
+HostLayout hostLayout() {
+    static u64 base = 0;
+    if (!base) {
+        Dl_info di{};
+        if (dladdr(reinterpret_cast<const void*>(&hostLayout), &di)) base = u64(di.dli_fbase);
+    }
+    return {base, 1, u64(g_base), u64(s_stacks)};
 }
 #elif !defined(_WIN32)
 extern "C" char __executable_start;  // the linker's: the start of the image

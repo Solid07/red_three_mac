@@ -8,6 +8,9 @@
 > [Red Three](https://github.com/TypingTurtle/red_three) for the project itself and bug reports
 > for it.
 
+![Red Three on three displays: the game spans all of them in one wide view](docs/triple_screen.jpg)
+*Triple monitor mode on macOS: one wide view across three displays.*
+
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 Red Three runs **Star Wars: Rogue Squadron III – Rebel Strike** (GameCube, USA) natively on PC.

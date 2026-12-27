@@ -303,7 +303,8 @@ elseif(APPLE)
     # the exe, whose base is random each run: a state loads only into the session that saved it,
     # as on Android); names for crash stacks (-rdynamic); the C++ runtime is the system's.
     target_compile_options(red_two PRIVATE -fno-strict-aliasing -fno-stack-protector)
-    target_link_options(red_two PRIVATE -rdynamic)
+    # 16 MiB main-thread stack (as /STACK on Windows; the game's deep call chains)
+    target_link_options(red_two PRIVATE -rdynamic -Wl,-stack_size,0x1000000)
     set_target_properties(red_two PROPERTIES BUILD_RPATH_USE_ORIGIN ON)
     target_link_libraries(red_two PRIVATE dl pthread)
 else()

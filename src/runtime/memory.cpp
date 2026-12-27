@@ -11,21 +11,24 @@
 #if !defined(__APPLE__)
 #include <link.h>
 #endif
+#ifdef __APPLE__
+// (from Red Two Plus: sys/ucontext.h needs no _XOPEN_SOURCE, and Darwin's mcontext carries
+// the fault's ESR (__es.__esr) and the pc (__ss.__pc))
+#include <mach-o/dyld.h>
+#include <mach-o/getsect.h>
+#include <sys/ucontext.h>
+#endif
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
 #include <sys/mman.h>
 #ifndef __APPLE__
-#include <ucontext.h>  // (macOS's needs _XOPEN_SOURCE and has no pc: the Apple path below has none)
+#include <ucontext.h>
 #endif
 #include <unistd.h>
 #ifdef __ANDROID__
 #include <android/sharedmem.h>
 #include <link.h>
-#endif
-#ifdef __APPLE__
-#include <dlfcn.h>
-#include <errno.h>
 #endif
 #endif
 
@@ -210,11 +213,16 @@ static bool faultWasWrite(const ucontext_t* uc) {
 #endif
 static void onSegv(int sig, siginfo_t* si, void* ucv) {
 #if defined(__APPLE__)
-    // macOS: the signal frame carries no ESR record (a Linux/Android one), so a fault's
-    // direction is unknown (the log says "read"; the commit past MEM1 does not depend on it),
-    // and ucontext.h would need _XOPEN_SOURCE for no more than a log line's pc.
-    const bool write = false;
-    const void* at = nullptr;
+    // (Red Two Plus: sys/ucontext.h works without _XOPEN_SOURCE; the ESR's WnR bit says whether
+    // the data abort was a write, and the pc is there for the log)
+    const auto* uc = static_cast<const ucontext_t*>(ucv);
+#if defined(__aarch64__)
+    const bool write = ((uc->uc_mcontext->__es.__esr >> 6) & 1) != 0;
+    const void* at = reinterpret_cast<const void*>(uc->uc_mcontext->__ss.__pc);
+#else
+    const bool write = (uc->uc_mcontext->__es.__err & 2) != 0;
+    const void* at = reinterpret_cast<const void*>(uc->uc_mcontext->__ss.__rip);
+#endif
 #else
     const auto* uc = static_cast<const ucontext_t*>(ucv);
 #if defined(__aarch64__)
@@ -380,16 +388,17 @@ HostLayout hostLayout() {
     return {base, hash, u64(g_base), u64(s_stacks)};
 }
 #elif defined(__APPLE__)
-// macOS: always position-independent (the loader puts the exe at a random address each run, so
-// a state loads only into the session that made it, as on Android). The exe's base: from any
-// of its symbols.
+// macOS: the executable is PIE (required on Apple Silicon) and loaded at an ASLR-randomized base,
+// so save states load within the same session (as on Android). The build's identity: the __TEXT
+// segment's contents (Red Two Plus).
 HostLayout hostLayout() {
-    static u64 base = 0;
-    if (!base) {
-        Dl_info di{};
-        if (dladdr(reinterpret_cast<const void*>(&hostLayout), &di)) base = u64(di.dli_fbase);
-    }
-    return {base, 1, u64(g_base), u64(s_stacks)};
+    static const auto* hdr = reinterpret_cast<const mach_header_64*>(_dyld_get_image_header(0));
+    static u64 hash = [] {
+        unsigned long sz = 0;
+        const uint8_t* seg = hdr ? getsegmentdata(hdr, "__TEXT", &sz) : nullptr;
+        return seg ? XXH3_64bits(seg, sz) : 0ull;
+    }();
+    return {u64(hdr), hash, u64(g_base), u64(s_stacks)};
 }
 #elif !defined(_WIN32)
 extern "C" char __executable_start;  // the linker's: the start of the image

@@ -1,4 +1,12 @@
-# Red Three
+# Red Three (macOS)
+
+> **This is a macOS (Apple Silicon) port of [Red Three](https://github.com/TypingTurtle/red_three)
+> by [TypingTurtle](https://github.com/TypingTurtle)** (which is itself a fork of
+> [Red Two](https://github.com/gminustwo/red_two) by gminustwo). All credit for the recompiler,
+> the runtime, the game's hooks and everything upstream belongs to them; this fork adds the macOS
+> build (`docs/MACOS_PORT.md`), triple monitor support and a Horizontal FOV slider. See
+> [Red Three](https://github.com/TypingTurtle/red_three) for the project itself and bug reports
+> for it.
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
